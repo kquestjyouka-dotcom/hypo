@@ -3,427 +3,266 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>次亜残量管理</title>
+<title>次亜・凝集剤 残量</title>
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="icon.png">
 <script src="hypo_api.js"></script>
 <style>
 :root{--s3:#1baf7a}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--s3:#199e70}}
-:root[data-theme="dark"]{--s3:#199e70}
+main.v2{max-width:1040px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:16px;align-items:start}
+.notes{grid-column:1/-1;display:grid;gap:6px}
+.note{display:flex;gap:8px;align-items:flex-start;padding:9px 12px;border-radius:8px;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--warning);font-size:14px}
+.note.critical{border-left-color:var(--critical)} .note.serious{border-left-color:var(--serious)}
+.note b{white-space:nowrap}
+.item{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:grid;gap:16px}
+.item h2{margin:0;font-size:19px;display:flex;align-items:center;gap:10px}
+.chip{font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;color:#fff;background:var(--good)}
+.chip.warn{background:var(--warning);color:#3a2a00} .chip.bad{background:var(--critical)} .chip.done{background:var(--accent)}
+.order .lbl{font-size:13px;color:var(--text2)}
+.order .when{font-size:34px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
+.order .what{font-size:15px;color:var(--text2);margin-top:2px}
+.bars{display:grid;gap:10px}
+.bar .top{display:flex;justify-content:space-between;align-items:baseline;font-size:14px}
+.bar .val{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.bar .val small{font-size:13px;font-weight:400;color:var(--text2)}
+.track{position:relative;height:14px;border-radius:7px;background:var(--bg);border:1px solid var(--line);overflow:hidden;margin-top:4px}
+.track .fill{position:absolute;left:0;top:0;bottom:0;border-radius:7px}
+.track .mark{position:absolute;top:-2px;bottom:-2px;border-left:2px dashed var(--critical)}
+.tag{font-size:12px;font-weight:700;padding:1px 7px;border-radius:99px;background:var(--accent);color:#fff;margin-left:6px}
+.facts{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--text2)}
+.facts b{color:var(--text);font-size:16px;font-variant-numeric:tabular-nums}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.acts button{flex:1;min-width:120px;padding:10px 12px;font-size:15px}
+.form{display:grid;gap:10px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.form .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:14px}
+.form input{width:130px}
+.form .err{font-size:13px}
+details.more summary{font-size:14px;color:var(--text2)}
+details.more[open] summary{margin-bottom:8px}
+.recs{list-style:none;margin:8px 0 0;padding:0;font-size:14px}
+.recs li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--grid)}
+.recs button{font-size:12px;padding:2px 8px}
+.chart{margin-top:4px}
+header .meta{flex:1}
 </style>
 </head>
 <body>
 <header>
-  <h1>次亜・凝集剤 残量管理</h1>
+  <h1>次亜・凝集剤 残量</h1>
   <div class="meta" id="meta">読み込み中…</div>
-  <div class="nav"><button id="btnRefresh" class="primary">シートを読み直す</button><a href="#coagTop">凝集剤</a><a href="settings.html">設定</a></div>
+  <div class="nav"><button id="btnRefresh" title="シートを読み直す">↻ 更新</button><a href="settings.html">設定</a></div>
 </header>
-<main>
-  <section class="alerts" id="alerts"></section>
-
-  <section class="top">
-    <div class="card" id="tank0"></div>
-    <div class="card" id="tank1"></div>
-    <div class="card kpis" id="kpis"></div>
-  </section>
-
-  <section class="card">
-    <h2>今後の計画（使用量 <span id="rateTxt"></span> L/日 で計算・<span id="planNote"></span>）</h2>
-    <p class="sub" style="margin-top:-4px">GAS がシートを読み直すたびに（<span id="planEvery"></span>分ごと）、最新の液量と直近の使用量で自動で立て直しています。最終更新 <span id="planAt"></span></p>
-    <div class="scroll"><table id="plan"></table></div>
-  </section>
-
-  <section class="card">
-    <h2>液量の推移と見込み</h2>
-    <div class="legend" id="lvLegend"></div>
-    <div class="chart" id="lvChart"></div>
-  </section>
-
-  <section class="card">
-    <h2>1日の使用量（前日9時〜当日9時）</h2>
-    <div class="legend"><span><i style="background:var(--s1)"></i>使用量</span><span><i style="background:var(--s3)"></i>納入日（点検できた時間から1日分に換算）</span><span>薄い棒＝切替などで点検が抜けた日（換算）</span></div>
-    <div class="chart" id="useChart"></div>
-    <details style="margin-top:8px"><summary>表で見る</summary><div class="scroll"><table id="useTable"></table></div></details>
-  </section>
-
-  <section class="card">
-    <h2>納入・発注の記録</h2>
-    <p class="sub" style="margin-top:0">納入は1号・2号を同じ日時に行うので、1つの日時で両方の液量を記録します。
-      予備の号機はシートが空白で液量がわからないため、納入したら必ず両方入れてください。
-      「発注した」は発注日だけを記録します（発注のアラートが止まります）。納入は「発注日＋発注から納入までの日数」の見込みで計画し、
-      決まったら下の一覧で納品日を入れてください。</p>
-    <div class="recgrid" id="recForm">
-      <span class="lbl">種類</span>
-      <div class="row"><select name="kind"><option value="納入">納入した</option><option value="発注">発注した</option></select></div>
-      <span class="lbl o-only">発注日</span>
-      <div class="row o-only"><input type="date" name="order_date"></div>
-      <span class="lbl d-only" id="dateLbl">納入日時</span>
-      <div class="row d-only"><input type="date" name="date"><input type="time" name="time" value="10:00"></div>
-      <span class="lbl d-only">納入後の液量</span>
-      <div class="row d-only"><label class="sub">1号 <input type="number" name="l0" step="10" style="width:100px"> L</label>
-        <label class="sub">2号 <input type="number" name="l1" step="10" style="width:100px"> L</label></div>
-      <span class="lbl o-only">発注量</span>
-      <div class="row o-only"><input type="number" name="amount" step="100" style="width:110px"> <span class="sub">L（空欄＝<span id="defAmount"></span>L）</span></div>
-      <span class="lbl">メモ</span>
-      <div class="row"><input type="text" name="note" style="flex:1;min-width:120px"><button class="primary" id="btnAdd">記録</button></div>
-    </div>
-    <div class="err" id="recErr"></div>
-    <div class="scroll" style="margin-top:10px"><table id="recTable"></table></div>
-    <div id="detected" class="sub" style="margin-top:8px"></div>
-  </section>
-  <h2 class="block" id="coagTop">機械濃縮 凝集剤 <span class="sub" id="coagSrc"></span></h2>
-  <section class="top">
-    <div class="card" id="coagStock"></div>
-    <div class="card kpis" id="coagOrder"></div>
-    <div class="card kpis" id="coagYear"></div>
-  </section>
-
-  <section class="card">
-    <h2>凝集剤の今後の計画（使用量 <span id="coagRate"></span>/週 で計算）</h2>
-    <div class="scroll"><table id="coagPlan"></table></div>
-  </section>
-
-  <section class="card">
-    <h2>凝集剤の月別使用量</h2>
-    <div class="legend"><span><i style="background:var(--s1)"></i>使用量</span><span>「納入」＝その月に納入があった　縦線＝年度の区切り（4月）</span></div>
-    <div class="chart" id="coagChart"></div>
-    <details style="margin-top:8px"><summary>表で見る</summary><div class="scroll"><table id="coagTable"></table></div></details>
-  </section>
-
-  <section class="card">
-    <h2>凝集剤の納入・発注の記録</h2>
-    <p class="sub" style="margin-top:0">在庫は週1回（金曜）の点検で数えるので、納入してから次に数えるまでは「納入した」で在庫数を記録してください。
-      「発注した」を記録すると発注のアラートを止めます（シートで在庫が増えたら納入済みになります）。「発注した」は発注日だけを記録し、納入は「発注日＋発注から納入までの日数」の見込みで計画します。</p>
-    <div class="recgrid" id="coagForm">
-      <span class="lbl">種類</span>
-      <div class="row"><select name="kind"><option value="納入">納入した</option><option value="発注">発注した</option></select></div>
-      <span class="lbl o-only">発注日</span>
-      <div class="row o-only"><input type="date" name="order_date"></div>
-      <span class="lbl d-only" id="cDateLbl">納入日</span>
-      <div class="row d-only"><input type="date" name="date"></div>
-      <span class="lbl" id="cQtyLbl">納入後の在庫数</span>
-      <div class="row"><input type="number" name="qty" step="1" style="width:100px"> <span class="sub" id="cUnit"></span></div>
-      <span class="lbl">メモ</span>
-      <div class="row"><input type="text" name="note" style="flex:1;min-width:120px"><button class="primary" id="btnCoagAdd">記録</button></div>
-    </div>
-    <div class="err" id="coagErr"></div>
-    <div class="scroll" style="margin-top:10px"><table id="coagRecTable"></table></div>
-  </section>
-  <p class="muted" id="foot" style="text-align:center;font-size:12px"></p>
+<main class="v2">
+  <div class="notes" id="notes"></div>
+  <section class="item" id="hypo"></section>
+  <section class="item" id="coag"></section>
+  <p class="muted" id="foot" style="grid-column:1/-1;text-align:center;font-size:12px;margin:0"></p>
 </main>
 
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const TN = ["1号","2号"];
-const SC = ["var(--s1)","var(--s2)"];
-const LV = {critical:["至急","⛔"],serious:["要対応","⚠"],warning:["注意","⚠"]};
-let S = null;
-
-const fmtD = s => s ? s.slice(5,10).replace("-","/") : "-";
-const wd = s => "日月火水木金土"[new Date(s.slice(0,10)+"T00:00").getDay()];
-const fmtDW = s => s ? `${fmtD(s)}(${wd(s)})` : "-";
+const TN = ["1号","2号"], SC = ["var(--s1)","var(--s2)"];
 const n0 = v => v==null ? "-" : Math.round(v).toLocaleString();
+const wd = s => "日月火水木金土"[new Date(s.slice(0,10)+"T00:00").getDay()];
+const md = s => s ? `${+s.slice(5,7)}/${+s.slice(8,10)}` : "-";
+const mdw = s => s ? `${md(s)}(${wd(s)})` : "-";
+const today = () => new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const toDate = s => new Date(s.replace(" ","T"));
+let S = null, openForm = {};
+
+// 発注の状況：発注済み／今日まで／あと◯日
+function orderStatus(actions, opens, alertDays){
+  const a = (actions||[])[0];
+  if(opens && opens.length){
+    const o = opens[0];
+    return {chip:["発注済み","done"], lbl:"発注済み", when:`納入 ${mdw(o.t||o.date)}ごろ`, what:`${md(o.order_date)}に発注（納入日は見込み）`};
+  }
+  if(!a) return {chip:["—",""], when:"—", what:"使用量のデータが足りません"};
+  const d = a.days_left;
+  const chip = (a.urgent||d<0) ? ["至急発注","bad"] : d<=0 ? ["今日発注","bad"] : d<=alertDays ? ["もうすぐ発注","warn"] : ["余裕あり",""];
+  return {chip, when: d<=0 ? "今日までに発注" : `${mdw(a.order_by)}までに発注`, d};
+}
+
+function bar(name, v, cap, mark, color, inUse, unit, sub){
+  const pct = v==null ? 0 : Math.max(0, Math.min(100, v/cap*100));
+  return `<div class="bar"><div class="top"><span>${name}${inUse?'<span class="tag">使用中</span>':""}</span>
+    <span class="val">${n0(v)}<small> ${unit}${sub?" "+sub:""}</small></span></div>
+    <div class="track"><div class="fill" style="width:${pct}%;background:${color}"></div>${mark!=null?`<div class="mark" style="left:${Math.min(100,mark/cap*100)}%"></div>`:""}</div></div>`;
+}
 
 function render(){
   const s = S;
-  $("#meta").textContent = `最新の点検 ${s.t_last||"-"} ／ シート読込 ${s.fetched_at||"未"}`;
-  const al = s.alerts||[];
-  $("#alerts").innerHTML = al.length ? al.map(a=>`<div class="alert ${a.level}"><span class="tag">${LV[a.level]?.[1]||""} ${LV[a.level]?.[0]||""}</span><span>${esc(a.text)}</span></div>`).join("")
-    : `<div class="alert ok"><span class="tag" style="color:var(--good)">✓ 正常</span><span>今すぐ必要な対応はありません。</span></div>`;
-  const sw = s.switch_level||1300;
-  (s.tanks||[]).forEach((t,k)=>{
-    const cap = +t.capacity||4000, v = t.est ?? t.level;
-    const pct = v==null?0:Math.max(0,Math.min(100,v/cap*100));
-    const low = v!=null && v<=sw;
-    $("#tank"+k).innerHTML = `<div class="tank">
-      <div class="gauge" title="上限 ${n0(cap)}L"><div class="fill" style="height:${pct}%;background:${SC[k]};opacity:${t.in_use?1:.55}"></div><div class="sw" style="bottom:${sw/cap*100}%"></div></div>
-      <div class="info">
-        <div class="name">${t.name}<span class="badge ${t.in_use?"use":""}">${t.in_use?"使用中":"予備"}</span></div>
-        <div class="big">${n0(v)}<small> L${t.in_use?"（推定）":""}</small></div>
-        <div class="sub">${low?'<b class="err">切替液量 '+n0(sw)+'L 以下</b><br>':''}
-          ${t.basis==="納入入力"?`納入の記録：${n0(t.level)}L<br>`:""}
-          最終点検（使用中）${t.last_t?esc(t.last_t.slice(5)):"-"}：${n0(t.last_v)}L<br>
-          ${t.pending_input?`<b class="err">※ ${esc(t.pending_input)}</b>`:(!t.in_use && t.basis!=="納入入力"?"※ 予備は最後に使ったときの値":"")}</div>
-      </div></div>`;
-  });
-  const a0 = (s.actions||[])[0], oo = s.open_orders||[];
-  $("#kpis").innerHTML = `
-    <div class="kpi"><div class="l">次の発注期限</div><div class="v">${oo.length?"発注済み":(a0?fmtDW(a0.order_by):"-")}</div>
-      <div class="sub">${oo.length?oo.map(o=>o.undecided?`${fmtDW(o.order_date)}に発注済み（納入の見込み ${fmtDW(o.t)}）`:`${fmtDW(o.t)} 納入予定`).join("、"):(a0?`${n0(a0.amount)}L ／ あと${a0.days_left}日 ／ ${fmtDW(a0.deliver_by)}に納入${a0.blackout?`<br>${esc(a0.blackout)}`:""}`:"")}</div></div>
-    <div class="kpi"><div class="l">使用量（直近${s.rate_days||7}日平均 ／ 30日平均・納入日を除く）</div><div class="v">${n0(s.rate)} <small class="sub">/ ${n0(s.rate30)} L/日</small></div></div>
-    <div class="kpi"><div class="l">納入しない場合、両方が${n0(sw)}Lになるまで</div><div class="v">${s.days_until_both_low==null?"-":s.days_until_both_low+" 日"}</div></div>`;
-  $("#rateTxt").textContent = n0(s.rate);
-  $("#defAmount").textContent = n0((s.delivery||{}).total);
-  $("#planNote").textContent = s.delivery ? `納入${n0(s.delivery.total)}Lを1号${n0(s.delivery.cap[0])}Lまで・残りを2号に` : "";
-  $("#planEvery").textContent = "5";
-  $("#planAt").textContent = s.fetched_at || "-";
-  const evs = (s.events||[]).slice(0,30);
-  const tc = {"発注期限":"var(--accent)","納入":"var(--good)","切替":"var(--text2)","不足":"var(--critical)","空":"var(--critical)"};
-  $("#plan").innerHTML = evs.length ? `<tr><th>日付</th><th>予定</th><th>内容</th></tr>` + evs.map(e=>
-    `<tr><td style="white-space:nowrap">${fmtDW(e.t)}${e.type==="切替"||e.type==="不足"?" "+e.t.slice(11,13)+"時ごろ":""}</td><td class="ev-type" style="color:${tc[e.type]||"inherit"}">${e.type==="不足"||e.type==="空"?"⛔ ":""}${e.type}</td><td>${esc(e.text)}</td></tr>`).join("")
-    : `<tr><td class="muted">計画を立てるには、シートの点検データ（使用量）が必要です。</td></tr>`;
-  renderLevelChart(); renderUsage(); renderCoag(); renderRecords();
-  $("#foot").textContent = `次亜残量管理 v${s.version||""}（画面 v${HYPO_WEB_VERSION}）`;
+  $("#meta").textContent = `更新 ${s.fetched_at ? s.fetched_at.slice(5).replace("-","/") : "-"}`;
+  $("#foot").textContent = `v${s.version||""}（画面 v${HYPO_WEB_VERSION}）`;
+  // お知らせ：発注期限そのもの（カードに出る）以外の、確かめてほしいことだけ
+  const skip = k => /^(order-|coag-order-)/.test(k);
+  const lv = {critical:"至急", serious:"要対応", warning:"確認"};
+  const notes = (s.alerts||[]).filter(a=>!skip(a.key));
+  $("#notes").innerHTML = notes.map(a=>`<div class="note ${a.level}"><b>${lv[a.level]||""}</b><span>${esc(a.text)}</span></div>`).join("");
+  $("#notes").hidden = !notes.length;
+  renderHypo(); renderCoag();
 }
 
-// ── 液量の推移（実績＝使用中の点検値、見込み＝計画） ──
-function renderLevelChart(){
-  const box = $("#lvChart"), s = S;
-  const W = Math.max(320, box.clientWidth||800), H = 260, m = {l:46,r:50,t:14,b:26};
-  const now = toDate(s.now);
-  const t0 = new Date(now.getTime()-35*864e5), t1 = new Date(now.getTime()+60*864e5);
-  const hist = (s.tanks||[]).map(t=>(t.history||[]).map(p=>({t:toDate(p.t),v:p.v})).filter(p=>p.t>=t0));
-  const traj = (s.traj||[]).map(p=>({t:toDate(p.t),v:p.v,u:p.u})).filter(p=>p.t<=t1);
-  const cap = Math.max(...(s.tanks||[]).map(t=>+t.capacity||4000), ...hist.flat().map(p=>p.v), 1000);
-  const top = Math.ceil(cap/1000)*1000;
-  const X = t => m.l + (t-t0)/(t1-t0)*(W-m.l-m.r), Y = v => m.t + (1-Math.max(0,v)/top)*(H-m.t-m.b);
-  let g = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="液量の推移">`;
-  for(let v=0; v<=top; v+=1000) g += `<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${v.toLocaleString()}</text>`;
-  for(let d=new Date(t0.getFullYear(),t0.getMonth(),t0.getDate()+1); d<t1; d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)){
-    if(d.getDate()===1 || d.getDate()===15) g += `<line x1="${X(d)}" x2="${X(d)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--grid)"/><text x="${X(d)}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--muted)">${d.getMonth()+1}/${d.getDate()}</text>`;
-  }
-  const sw = s.switch_level||1300;
-  g += `<line x1="${m.l}" x2="${W-m.r}" y1="${Y(sw)}" y2="${Y(sw)}" stroke="var(--critical)" stroke-dasharray="5 4"/><text x="${W-m.r+4}" y="${Y(sw)+4}" font-size="11" fill="var(--text2)">切替${sw}</text>`;
-  g += `<line x1="${X(now)}" x2="${X(now)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--text2)"/><text x="${X(now)+4}" y="${m.t-2}" font-size="11" fill="var(--text2)">現在</text>`;
-  const line = pts => pts.map((p,i)=>`${i?"L":"M"}${X(p.t).toFixed(1)},${Y(p.v).toFixed(1)}`).join("");
-  hist.forEach((h,k)=>{     // 実績：使用中の期間ごとに線を切る（予備の間は線を引かない）
-    let seg=[];
-    const flush=()=>{ if(seg.length>1) g += `<path d="${line(seg)}" fill="none" stroke="${SC[k]}" stroke-width="2" stroke-linejoin="round"/>`; else if(seg.length===1) g += `<circle cx="${X(seg[0].t)}" cy="${Y(seg[0].v)}" r="2" fill="${SC[k]}"/>`; seg=[]; };
-    h.forEach((p,i)=>{ if(i && p.t-h[i-1].t>30*36e5) flush(); seg.push(p); }); flush();
-  });
-  (s.tanks||[]).forEach((t,k)=>{ // 予備の間：最後の値（または納入の記録）のまま、細い点線
-    if(t.in_use || t.level==null) return;
-    const last = hist[k].length ? hist[k][hist[k].length-1].t : t0;
-    g += `<path d="M${X(last)},${Y(t.level)} H${X(now)}" stroke="${SC[k]}" stroke-width="1.5" stroke-dasharray="1 4" stroke-linecap="round" opacity=".8"/>`;
-  });
-  [0,1].forEach(k=>{ g += `<path d="${line(traj.map(p=>({t:p.t,v:p.v[k]})))}" fill="none" stroke="${SC[k]}" stroke-width="2" stroke-dasharray="6 5" opacity=".75"/>`; });
-  const lbl = (s.tanks||[]).map((t,k)=>({k, v:t.est??t.level})).filter(o=>o.v!=null).sort((a,b)=>b.v-a.v);
-  let lastY = -99;
-  lbl.forEach(o=>{ let ly = Y(o.v)-7; if(ly-lastY<14) ly = lastY+14; lastY = ly;
-    g += `<circle cx="${X(now)}" cy="${Y(o.v)}" r="4" fill="${SC[o.k]}" stroke="var(--surface)" stroke-width="2"/><text x="${X(now)-7}" y="${ly}" text-anchor="end" font-size="12" fill="var(--text)">${TN[o.k]} ${n0(o.v)}</text>`; });
-  g += `<line id="lvX" y1="${m.t}" y2="${H-m.b}" stroke="var(--muted)" visibility="hidden"/>`;
-  g += `<rect x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}" fill="transparent" id="lvHit"/></svg><div class="tip" id="lvTip"></div>`;
-  box.innerHTML = g;
-  $("#lvLegend").innerHTML = `<span><i style="background:var(--s1)"></i>1号</span><span><i style="background:var(--s2)"></i>2号</span><span>実線＝使用中の点検値　細い点線＝予備で置いている間　破線＝見込み</span>`;
-  const hit = $("#lvHit"), tip = $("#lvTip"), xl = $("#lvX"), svg = box.querySelector("svg");
-  const near = (arr,t)=>{ let b=null,bd=Infinity; arr.forEach(p=>{const d=Math.abs(p.t-t); if(d<bd){bd=d;b=p;}}); return bd<36e5*9?b:null; };
-  hit.addEventListener("mousemove", ev=>{
-    const r = svg.getBoundingClientRect(), px = (ev.clientX-r.left)*W/r.width;
-    const t = new Date(t0.getTime()+(px-m.l)/(W-m.l-m.r)*(t1-t0));
-    let rows = "";
-    if(t<=now){ rows = hist.map((h,k)=>{const p=near(h,t); return p?`<div><i style="display:inline-block;width:10px;height:3px;background:${SC[k]};vertical-align:middle"></i> ${TN[k]}：${n0(p.v)}L（${p.t.getMonth()+1}/${p.t.getDate()} ${p.t.getHours()}時）</div>`:"";}).join("") || `<div class="muted">点検値なし</div>`; }
-    else { const p = near(traj,t); rows = p? [0,1].map(k=>`<div><i style="display:inline-block;width:10px;height:3px;background:${SC[k]};vertical-align:middle"></i> ${TN[k]}：${n0(p.v[k])}L${p.u===k?"（使用中）":""}</div>`).join("") : ""; }
-    tip.innerHTML = `<b>${t.getMonth()+1}/${t.getDate()} ${t<=now?"実績":"見込み"}</b>${rows}`;
-    tip.style.display="block"; tip.style.left = Math.min(ev.clientX-r.left+12, r.width-180)+"px"; tip.style.top = "8px";
-    xl.setAttribute("x1",px); xl.setAttribute("x2",px); xl.setAttribute("visibility","visible");
-  });
-  hit.addEventListener("mouseleave", ()=>{tip.style.display="none"; xl.setAttribute("visibility","hidden");});
+// ── 次亜 ──
+function renderHypo(){
+  const s = S, st = orderStatus(s.actions, s.open_orders, (s.config||{}).alert_days ?? 3);
+  const a = (s.actions||[])[0], sw = s.switch_level||1300;
+  const what = st.what || (a ? `${n0(a.amount)}L ・ ${mdw(a.deliver_by)}に納入` : "");
+  const cap = Math.max(...(s.tanks||[]).map(t=>+t.capacity||4000), 4000);
+  $("#hypo").innerHTML = `
+    <h2>次亜<span class="chip ${st.chip[1]}">${st.chip[0]}</span></h2>
+    <div class="order"><div class="lbl">${st.lbl||"次の発注"}</div><div class="when">${st.when}</div><div class="what">${esc(what)}</div></div>
+    <div class="bars">${(s.tanks||[]).map((t,k)=>bar(t.name, t.est??t.level, cap, sw, SC[k], t.in_use, "L")).join("")}</div>
+    <div class="facts"><span>使用量 <b>${n0(s.rate)}</b> L/日</span><span>あと <b>${s.days_until_both_low==null?"-":Math.floor(s.days_until_both_low)}</b> 日分</span></div>
+    <div class="acts"><button data-f="h-order">発注した</button><button data-f="h-deliv">納入した</button></div>
+    <div id="h-form"></div>
+    <details class="more" id="h-more"><summary>詳しく（推移・記録）</summary>
+      <div class="legend"><span><i style="background:var(--s1)"></i>1号</span><span><i style="background:var(--s2)"></i>2号</span><span>実線＝点検値　破線＝見込み　赤の点線＝切替 ${n0(sw)}L</span></div>
+      <div class="chart" id="lvChart"></div>
+      <ul class="recs" id="h-recs"></ul>
+    </details>`;
+  bindActs("#hypo");
+  showForm("h");
+  if($("#h-more").open || hOpen) { $("#h-more").open = true; renderLevelChart(); }
+  $("#h-more").ontoggle = () => { hOpen = $("#h-more").open; if(hOpen) renderLevelChart(); };
+  renderRecs("h");
 }
+let hOpen = false, cOpen = false;
 
-// ── 使用量の棒グラフ（納入日は色を変えて「納入」と表示） ──
-function renderUsage(){
-  const box = $("#useChart"), u = (S.usage||[]).slice(-30);
-  if(!u.length){ box.innerHTML = `<p class="muted">データがありません</p>`; $("#useTable").innerHTML=""; return; }
-  const W = Math.max(320, box.clientWidth||800), H = 210, m = {l:46,r:10,t:22,b:26};
-  const mx = Math.max(...u.map(d=>d.used||0), S.rate||0)*1.15 || 100;
-  const step = Math.ceil(mx/4/50)*50;
-  const bw = (W-m.l-m.r)/u.length, Y = v => m.t+(1-v/mx)*(H-m.t-m.b);
-  let g = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="1日の使用量">`;
-  for(let v=0; v<=mx; v+=step) g += `<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${v}</text>`;
-  u.forEach((d,i)=>{
-    const x = m.l+i*bw+1, w = Math.max(2,bw-2);
-    if(d.used!=null){
-      const h = Y(0)-Y(d.used), r = Math.min(4,w/2,h);
-      g += `<path d="M${x},${Y(0)} V${Y(d.used)+r} q0,-${r} ${r},-${r} H${x+w-r} q${r},0 ${r},${r} V${Y(0)} Z" fill="${d.delivery?"var(--s3)":"var(--s1)"}" opacity="${d.estimated&&!d.delivery?.5:1}"/>`;
-    }
-    if(d.delivery) g += `<text x="${x+w/2}" y="${(d.used!=null?Y(d.used):Y(0))-5}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">納入</text>`;
-    if(i%Math.ceil(u.length/8)===0 || i===u.length-1) g += `<text x="${x+w/2}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--muted)">${fmtD(d.date)}</text>`;
-    g += `<rect x="${m.l+i*bw}" y="${m.t}" width="${bw}" height="${H-m.t-m.b}" fill="transparent" data-i="${i}" class="uh"/>`;
-  });
-  if(S.rate) g += `<line x1="${m.l}" x2="${W-m.r}" y1="${Y(S.rate)}" y2="${Y(S.rate)}" stroke="var(--text2)" stroke-dasharray="4 3"/><text x="${W-m.r}" y="${Y(S.rate)-4}" text-anchor="end" font-size="11" fill="var(--text2)">${S.rate_days}日平均 ${n0(S.rate)}</text>`;
-  g += `</svg><div class="tip" id="uTip"></div>`;
-  box.innerHTML = g;
-  const tip = $("#uTip"), svg = box.querySelector("svg");
-  const note = d => d.delivery ? `納入日：点検${d.hours}時間分（${n0(d.raw)}L）から換算` : d.estimated ? `切替などで点検${d.hours}時間分（${n0(d.raw)}L）から換算` : "";
-  box.querySelectorAll(".uh").forEach(el=>{
-    el.addEventListener("mousemove", ev=>{ const d=u[+el.dataset.i], r=svg.getBoundingClientRect();
-      tip.innerHTML = `<b>${fmtDW(d.date)}${d.delivery?" 納入日":""}</b><div>${d.used==null?"-":n0(d.used)+" L/日"}</div>${note(d)?`<div class="muted">${note(d)}</div>`:""}`;
-      tip.style.display="block"; tip.style.left=Math.min(ev.clientX-r.left+12, r.width-220)+"px"; tip.style.top="0px"; });
-    el.addEventListener("mouseleave", ()=>tip.style.display="none");
-  });
-  $("#useTable").innerHTML = `<tr><th>使用日</th><th class="num">使用量 L</th><th>備考</th></tr>` + u.slice().reverse().map(d=>`<tr><td>${fmtDW(d.date)}</td><td class="num">${d.used==null?"-":n0(d.used)}</td><td class="sub">${note(d)}</td></tr>`).join("");
-}
-
-async function renderRecords(){
-  const all = await api("/api/records");
-  renderCoagRecords(all.filter(r=>r.item==="coag"));
-  const recs = all.filter(r=>!r.item);
-  const open = new Set((S.open_orders||[]).map(o=>o.id));
-  const lv = r => (r.levels||[null,null]).map(n0);
-  $("#recTable").innerHTML = recs.length ? `<tr><th>種類</th><th>発注日</th><th>納入日（発注は見込み）</th><th>内容</th><th>メモ</th><th></th></tr>` +
-    recs.slice().sort((a,b)=>recSortKey(b).localeCompare(recSortKey(a))).map(r=>`<tr>
-      <td>${r.kind==="発注"?(open.has(r.id)?"発注済（納入待ち）":"発注済（納入済み）"):"納入"}</td>
-      <td>${r.kind==="発注"?(r.order_date||"-"):""}</td><td>${orderCell(r)}</td>
-      <td>${r.kind==="発注"?`発注量 ${n0(r.amount ?? (S.delivery||{}).total)}L`:`1号 ${lv(r)[0]}L ／ 2号 ${lv(r)[1]}L`}</td>
-      <td>${esc(r.note)}</td><td><button data-del="${r.id}">削除</button></td></tr>`).join("")
-    : `<tr><td class="muted">記録はまだありません</td></tr>`;
-  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{ if(!confirm("この記録を削除しますか？"))return; await api("/api/records/delete",{id:b.dataset.del}); await load(); });
-  bindOrderCells();
-  const dd = S.detected_deliveries||[];
-  $("#detected").innerHTML = dd.length ? "シートで見つけた納入（使用中の号機の液量が増えた所）： " + dd.slice(-3).map(d=>`${fmtD(d.t)} ${TN[d.tank]} ${n0(d.before)}→${n0(d.after)}L`).join("、") : "";
-}
-
-// ── 機械濃縮 凝集剤 ──
+// ── 凝集剤 ──
 function renderCoag(){
-  const c = S.coag || {};
-  if(c.error || c.stock===undefined){ $("#coagStock").innerHTML = `<p class="err">${esc(c.error||"データがありません")}</p>`; return; }
-  const u = c.unit||"", v = c.est ?? c.stock, mx = +c.max_stock||20;
-  const low = v!=null && v <= c.min_stock;
-  $("#coagSrc").textContent = `（シート9 ${c.col}・週1回の在庫数）`;
-  $("#cUnit").textContent = u;
-  $("#coagStock").innerHTML = `<div class="tank">
-    <div class="gauge" title="上限 ${n0(mx)}${u}"><div class="fill" style="height:${v==null?0:Math.min(100,v/mx*100)}%;background:var(--s1)"></div><div class="sw" style="bottom:${c.min_stock/mx*100}%"></div></div>
-    <div class="info"><div class="name">在庫</div>
-      <div class="big">${v==null?"-":(+v).toFixed(v%1?1:0)}<small> ${u}${c.est!=null&&c.est!==c.stock?"（推定）":""}</small></div>
-      <div class="sub">${low?`<b class="err">下限 ${n0(c.min_stock)}${u} 以下</b><br>`:""}
-        ${c.basis==="納入入力"?"納入の記録":"最後に数えた日"}：${fmtDW(c.stock_date)} ${n0(c.stock)}${u}<br>
-        使用量 ${c.per_week}${u}/週（直近${c.rate_weeks}週）<br>
-        なくなるまで ${c.days_left==null?"-":c.days_left+" 日"}</div></div></div>`;
-  const a = (c.actions||[])[0], oo = c.open_orders||[];
-  $("#coagOrder").innerHTML = `<div class="kpi"><div class="l">次の発注期限</div>
-      <div class="v">${oo.length?"発注済み":(a?fmtDW(a.order_by):"-")}</div>
-      <div class="sub">${oo.length?oo.map(o=>o.undecided?`${n0(o.qty)}${u} ／ ${fmtDW(o.order_date)}に発注済み（納入の見込み ${fmtDW(o.date)}）`:`${fmtDW(o.date)} ${n0(o.qty)}${u} 納入予定`).join("、"):(a?`${n0(a.qty)}${u} ／ ${a.days_left<=0?"今日":"あと"+a.days_left+"日"} ／ ${fmtDW(a.deliver_by)}に納入<br>${esc(a.note)}`:"")}</div></div>
-    <div class="kpi"><div class="l">1回の納入数 ／ 置ける上限</div><div class="v">${n0(c.lot)} <small class="sub">/ ${n0(c.max_stock)} ${u}</small></div></div>`;
-  const y = c.annual||{};
-  $("#coagYear").innerHTML = `<div class="kpi"><div class="l">年間使用量　${y.fy}年度（4月〜今日）</div>
-      <div class="v">${n0(y.used)} <small class="sub">${u} ／ 年度末までの見込み ${n0(y.forecast)}${u}・納入${y.deliveries}回</small></div></div>
-    <div class="kpi"><div class="l">${y.prev_fy}年度（4月〜3月）</div><div class="v">${y.prev_used==null?"-":n0(y.prev_used)} <small class="sub">${u}${y.prev_used==null?"":"・納入"+y.prev_deliveries+"回"}${y.prev_complete?"":"（データが途中から）"}</small></div></div>
-    <div class="kpi"><div class="l">直近1年（365日）</div><div class="v">${n0(y.last365)} <small class="sub">${u}</small></div></div>`;
-  $("#coagRate").textContent = `${c.per_week}${u}`;
-  const tc = {"発注期限":"var(--accent)","納入":"var(--good)","不足":"var(--critical)"};
-  const evs = c.events||[];
-  $("#coagPlan").innerHTML = evs.length ? `<tr><th>日付</th><th>予定</th><th>内容</th></tr>` + evs.slice(0,12).map(e=>
-    `<tr><td style="white-space:nowrap">${fmtDW(e.date)}</td><td class="ev-type" style="color:${tc[e.type]||"inherit"}">${e.type==="不足"?"⛔ ":""}${e.type}</td><td>${esc(e.text)}</td></tr>`).join("")
-    : `<tr><td class="muted">計画を立てるには在庫と使用量のデータが必要です。</td></tr>`;
-  renderCoagChart();
+  const c = S.coag||{};
+  if(c.error || c.stock===undefined){ $("#coag").innerHTML = `<h2>凝集剤</h2><p class="err">${esc(c.error||"データがありません")}</p>`; return; }
+  const u = c.unit||"", st = orderStatus(c.actions, c.open_orders, (S.config||{}).alert_days ?? 3);
+  const a = (c.actions||[])[0];
+  const what = st.what || (a ? `${n0(a.qty)}${u} ・ ${mdw(a.deliver_by)}に納入` : "");
+  const v = c.est ?? c.stock, y = c.annual||{};
+  $("#coag").innerHTML = `
+    <h2>凝集剤<span class="chip ${st.chip[1]}">${st.chip[0]}</span></h2>
+    <div class="order"><div class="lbl">${st.lbl||"次の発注"}</div><div class="when">${st.when}</div><div class="what">${esc(what)}</div></div>
+    <div class="bars">${bar("在庫", v, +c.max_stock||20, c.min_stock, "var(--s1)", false, u, `（${md(c.stock_date)}に確認）`)}</div>
+    <div class="facts"><span>使用量 <b>${c.per_week}</b> ${u}/週</span><span>あと <b>${c.days_left==null?"-":Math.floor(c.days_left)}</b> 日分</span>
+      <span>${y.fy}年度 <b>${n0(y.used)}</b> ${u}（見込み ${n0(y.forecast)}${u}）</span></div>
+    <div class="acts"><button data-f="c-order">発注した</button><button data-f="c-deliv">納入した</button></div>
+    <div id="c-form"></div>
+    <details class="more" id="c-more"><summary>詳しく（月別の使用量・記録）</summary>
+      <div class="chart" id="coagChart"></div>
+      <div class="sub">${y.prev_fy}年度の使用量 ${y.prev_used==null?"-":n0(y.prev_used)+u}</div>
+      <ul class="recs" id="c-recs"></ul>
+    </details>`;
+  bindActs("#coag");
+  showForm("c");
+  if(cOpen) { $("#c-more").open = true; renderCoagChart(); }
+  $("#c-more").ontoggle = () => { cOpen = $("#c-more").open; if(cOpen) renderCoagChart(); };
+  renderRecs("c");
 }
 
+// ── 発注した／納入した ──
+function bindActs(sel){
+  document.querySelectorAll(sel+" [data-f]").forEach(b=>b.onclick=()=>{
+    const [p, kind] = b.dataset.f.split("-");
+    openForm[p] = openForm[p]===kind ? null : kind;
+    showForm(p);
+  });
+}
+function showForm(p){
+  const box = $(`#${p}-form`), kind = openForm[p];
+  if(!box) return;
+  if(!kind){ box.innerHTML = ""; return; }
+  const c = S.coag||{}, u = c.unit||"";
+  let html;
+  if(p==="h" && kind==="order") html = `<div class="row">発注日 <input type="date" id="f-od" value="${today()}"> 量 <input type="number" id="f-amt" step="100" placeholder="${n0((S.delivery||{}).total)}"> L</div>`;
+  if(p==="h" && kind==="deliv") html = `<div class="row">納入日 <input type="date" id="f-d" value="${today()}"><input type="time" id="f-t" value="10:00" style="width:110px"></div>
+      <div class="row">納入後の液量　1号 <input type="number" id="f-l0" step="10"> L　2号 <input type="number" id="f-l1" step="10"> L</div>`;
+  if(p==="c" && kind==="order") html = `<div class="row">発注日 <input type="date" id="f-od" value="${today()}"> 数 <input type="number" id="f-q" step="1" placeholder="${n0(c.lot)}"> ${u}</div>`;
+  if(p==="c" && kind==="deliv") html = `<div class="row">納入日 <input type="date" id="f-d" value="${today()}"> 納入後の在庫 <input type="number" id="f-q" step="1"> ${u}</div>`;
+  box.innerHTML = `<div class="form"><b>${kind==="order"?"発注した":"納入した"}</b>${html}
+    <div class="row"><button class="primary" id="f-ok">記録する</button><button id="f-cancel">やめる</button><span class="err" id="f-err"></span></div></div>`;
+  $("#f-cancel").onclick = () => { openForm[p] = null; showForm(p); };
+  $("#f-ok").onclick = async () => {
+    const g = id => ($(id)||{}).value ?? "";
+    let rec;
+    if(p==="h") rec = kind==="order" ? {kind:"発注", order_date:g("#f-od"), amount:g("#f-amt")}
+                                     : {kind:"納入", date:g("#f-d"), time:g("#f-t"), levels:[g("#f-l0"), g("#f-l1")]};
+    else rec = kind==="order" ? {item:"coag", kind:"発注", order_date:g("#f-od"), qty:g("#f-q")}
+                              : {item:"coag", kind:"納入", date:g("#f-d"), qty:g("#f-q")};
+    $("#f-ok").disabled = true; $("#f-err").textContent = "記録中…";
+    try { await api("/api/records", rec); openForm[p] = null; await load(); }
+    catch(e){ $("#f-err").textContent = e.message; $("#f-ok").disabled = false; }
+  };
+}
+
+// ── 記録の一覧（間違えた時に消す） ──
+function renderRecs(p){
+  const all = (S.records||[]).filter(r => p==="c" ? r.item==="coag" : !r.item);
+  const key = r => (r.kind==="発注" ? (r.order_date||"") : (r.date||"")) + (r.created||"");
+  const u = (S.coag||{}).unit||"";
+  const txt = r => {
+    if(r.kind==="発注") return `${md(r.order_date)} 発注 ${p==="c" ? n0(r.qty ?? (S.coag||{}).lot)+u : n0(r.amount ?? (S.delivery||{}).total)+"L"}`;
+    return p==="c" ? `${md(r.date)} 納入 在庫${n0(r.qty)}${u}` : `${md(r.date)} 納入 1号${n0((r.levels||[])[0])}L・2号${n0((r.levels||[])[1])}L`;
+  };
+  $(`#${p}-recs`).innerHTML = all.length ? all.sort((a,b)=>key(b).localeCompare(key(a))).slice(0,10)
+      .map(r=>`<li><span>${txt(r)}</span><button data-del="${r.id}">削除</button></li>`).join("") : `<li class="muted">記録はありません</li>`;
+  document.querySelectorAll(`#${p}-recs [data-del]`).forEach(b=>b.onclick=async()=>{
+    if(!confirm("この記録を削除しますか？")) return;
+    try { await api("/api/records/delete",{id:b.dataset.del}); await load(); } catch(e){ alert(e.message); }
+  });
+}
+
+// ── 次亜の推移（実績と見込み） ──
+function renderLevelChart(){
+  const box = $("#lvChart"), s = S; if(!box) return;
+  const W = Math.max(300, box.clientWidth||600), H = 220, m = {l:42,r:12,t:12,b:24};
+  const now = toDate(s.now);
+  const t0 = new Date(now.getTime()-30*864e5), t1 = new Date(now.getTime()+45*864e5);
+  const hist = (s.tanks||[]).map(t=>(t.history||[]).map(p=>({t:toDate(p.t),v:p.v})).filter(p=>p.t>=t0));
+  const traj = (s.traj||[]).map(p=>({t:toDate(p.t),v:p.v})).filter(p=>p.t<=t1);
+  const top = Math.ceil(Math.max(...(s.tanks||[]).map(t=>+t.capacity||4000), ...hist.flat().map(p=>p.v), 1000)/1000)*1000;
+  const X = t => m.l + (t-t0)/(t1-t0)*(W-m.l-m.r), Y = v => m.t + (1-Math.max(0,v)/top)*(H-m.t-m.b);
+  let g = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="次亜の液量の推移">`;
+  for(let v=0; v<=top; v+=1000) g += `<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${v.toLocaleString()}</text>`;
+  for(let d=new Date(t0.getFullYear(),t0.getMonth(),t0.getDate()+1); d<t1; d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1))
+    if(d.getDate()===1 || d.getDate()===15) g += `<text x="${X(d)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--muted)">${d.getMonth()+1}/${d.getDate()}</text>`;
+  const sw = s.switch_level||1300;
+  g += `<line x1="${m.l}" x2="${W-m.r}" y1="${Y(sw)}" y2="${Y(sw)}" stroke="var(--critical)" stroke-dasharray="4 4"/>`;
+  g += `<line x1="${X(now)}" x2="${X(now)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--text2)"/><text x="${X(now)+4}" y="${m.t+8}" font-size="11" fill="var(--text2)">今</text>`;
+  const line = pts => pts.map((p,i)=>`${i?"L":"M"}${X(p.t).toFixed(1)},${Y(p.v).toFixed(1)}`).join("");
+  hist.forEach((h,k)=>{ let seg=[]; const flush=()=>{ if(seg.length>1) g += `<path d="${line(seg)}" fill="none" stroke="${SC[k]}" stroke-width="2"/>`; seg=[]; };
+    h.forEach((p,i)=>{ if(i && p.t-h[i-1].t>30*36e5) flush(); seg.push(p); }); flush(); });
+  [0,1].forEach(k=>{ if(traj.length) g += `<path d="${line(traj.map(p=>({t:p.t,v:p.v[k]})))}" fill="none" stroke="${SC[k]}" stroke-width="2" stroke-dasharray="6 5" opacity=".7"/>`; });
+  g += `</svg>`;
+  box.innerHTML = g;
+}
+
+// ── 凝集剤の月別使用量（12か月） ──
 function renderCoagChart(){
-  const c = S.coag||{}, box = $("#coagChart"), ms = (c.months||[]).filter(m=>m.used!=null);
-  if(!ms.length){ box.innerHTML = `<p class="muted">データがありません</p>`; $("#coagTable").innerHTML=""; return; }
-  const u = c.unit||"";
-  const W = Math.max(320, box.clientWidth||800), H = 210, m = {l:40,r:10,t:24,b:26};
-  const mx = Math.max(...ms.map(d=>d.used), 1)*1.2, step = Math.max(1, Math.ceil(mx/4));
+  const c = S.coag||{}, box = $("#coagChart"); if(!box) return;
+  const ms = (c.months||[]).filter(m=>m.used!=null).slice(-12);
+  if(!ms.length){ box.innerHTML = `<p class="muted">データがありません</p>`; return; }
+  const W = Math.max(300, box.clientWidth||600), H = 190, m = {l:32,r:8,t:18,b:24};
+  const mx = Math.max(...ms.map(d=>d.used), 1)*1.25, step = Math.max(1, Math.ceil(mx/4));
   const bw = (W-m.l-m.r)/ms.length, Y = v => m.t+(1-v/mx)*(H-m.t-m.b);
   let g = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="凝集剤の月別使用量">`;
-  for(let v=0; v<=mx; v+=step) g += `<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${v}</text>`;
+  for(let v=0; v<=mx; v+=step) g += `<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${m.l-5}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${v}</text>`;
   ms.forEach((d,i)=>{
-    const x = m.l+i*bw+1, w = Math.max(2,bw-2), h = Y(0)-Y(d.used), r = Math.min(4,w/2,h);
-    const mo = +d.month.slice(5);
-    if(mo===4 && i>0) g += `<line x1="${m.l+i*bw}" x2="${m.l+i*bw}" y1="${m.t-16}" y2="${H-m.b}" stroke="var(--text2)" stroke-dasharray="3 3"/><text x="${m.l+i*bw+3}" y="${m.t-8}" font-size="11" fill="var(--text2)">${d.month.slice(0,4)}年度</text>`;
-    if(d.used>0) g += `<path d="M${x},${Y(0)} V${Y(d.used)+r} q0,-${r} ${r},-${r} H${x+w-r} q${r},0 ${r},${r} V${Y(0)} Z" fill="var(--s1)"/>`;
-    if(d.delivered>0) g += `<text x="${x+w/2}" y="${Y(d.used)-4}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--text)">納入</text>`;
-    if(mo===1 || mo===4 || mo===7 || mo===10 || i===ms.length-1) g += `<text x="${x+w/2}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--muted)">${mo===1||i===0?d.month.slice(2,4)+"/":""}${mo}月</text>`;
-    g += `<rect x="${m.l+i*bw}" y="${m.t}" width="${bw}" height="${H-m.t-m.b}" fill="transparent" data-i="${i}" class="ch"/>`;
+    const x = m.l+i*bw+2, w = Math.max(2,bw-4), mo = +d.month.slice(5);
+    if(d.used>0) g += `<rect x="${x}" y="${Y(d.used)}" width="${w}" height="${Y(0)-Y(d.used)}" rx="3" fill="var(--s1)"/>`;
+    g += `<text x="${x+w/2}" y="${Y(d.used)-4}" text-anchor="middle" font-size="11" fill="var(--text2)">${d.used||""}</text>`;
+    g += `<text x="${x+w/2}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--muted)">${mo}月</text>`;
   });
-  g += `</svg><div class="tip" id="cTip"></div>`;
-  box.innerHTML = g;
-  const tip = $("#cTip"), svg = box.querySelector("svg");
-  box.querySelectorAll(".ch").forEach(el=>{
-    el.addEventListener("mousemove", ev=>{ const d=ms[+el.dataset.i], r=svg.getBoundingClientRect();
-      tip.innerHTML = `<b>${d.month.replace("-","年")}月</b><div>使用 ${n0(d.used)}${u}</div>${d.delivered>0?`<div>納入 ${n0(d.delivered)}${u}</div>`:""}`;
-      tip.style.display="block"; tip.style.left=Math.min(ev.clientX-r.left+12, r.width-140)+"px"; tip.style.top="0px"; });
-    el.addEventListener("mouseleave", ()=>tip.style.display="none");
-  });
-  $("#coagTable").innerHTML = `<tr><th>月</th><th class="num">使用 ${u}</th><th class="num">納入 ${u}</th></tr>` +
-    ms.slice().reverse().map(d=>`<tr><td>${d.month.replace("-","年")}月</td><td class="num">${n0(d.used)}</td><td class="num">${d.delivered?n0(d.delivered):""}</td></tr>`).join("");
+  box.innerHTML = g + `</svg>`;
 }
-
-function renderCoagRecords(recs){
-  const c = S.coag||{}, open = new Set((c.open_orders||[]).map(o=>o.id)), u = c.unit||"";
-  $("#coagRecTable").innerHTML = recs.length ? `<tr><th>種類</th><th>発注日</th><th>納入日（発注は見込み）</th><th class="num">数 ${u}</th><th>メモ</th><th></th></tr>` +
-    recs.slice().sort((a,b)=>recSortKey(b).localeCompare(recSortKey(a))).map(r=>`<tr>
-      <td>${r.kind==="発注"?(open.has(r.id)?"発注済（納入待ち）":"発注済（納入済み）"):"納入（納入後の在庫）"}</td>
-      <td>${r.kind==="発注"?(r.order_date||"-"):""}</td><td>${orderCell(r)}</td>
-      <td class="num">${n0(r.kind==="発注" ? (r.qty ?? c.lot) : r.qty)}</td><td>${esc(r.note)}</td><td><button data-cdel="${r.id}">削除</button></td></tr>`).join("")
-    : `<tr><td class="muted">記録はまだありません</td></tr>`;
-  document.querySelectorAll("[data-cdel]").forEach(b=>b.onclick=async()=>{ if(!confirm("この記録を削除しますか？"))return; await api("/api/records/delete",{id:b.dataset.cdel}); await load(); });
-  bindOrderCells();
-}
-
-
-// 記録の一覧：発注は発注日だけ。納入の欄には見込み（発注日＋発注から納入までの日数）を出す
-function orderCell(r){
-  if(r.kind!=="発注") return `${r.date}${r.time&&!r.item?" "+r.time:""}`;
-  const oo = r.item==="coag" ? ((S.coag||{}).open_orders||[]) : (S.open_orders||[]);
-  const o = oo.find(x=>x.id===r.id);
-  if(!o) return `<span class="muted">納入済み</span>`;
-  return `<span class="muted">見込み ${fmtDW(o.t||o.date)}</span>`;
-}
-function bindOrderCells(){}
-const recSortKey = r => (r.kind==="発注" ? (r.order_date||"") : r.date) + (r.time||"");
-function setKind(form, isOrder){
-  form.querySelectorAll(".o-only").forEach(e=>e.hidden=!isOrder);
-  form.querySelectorAll(".d-only").forEach(e=>e.hidden=isOrder);
-}
-const today = () => new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
-
-const cf = $("#coagForm");
-cf.querySelector("[name=date]").value = today();
-cf.querySelector("[name=order_date]").value = today();
-const cfKind = () => {
-  const o = cf.querySelector("[name=kind]").value==="発注";
-  setKind(cf, o);
-  $("#cQtyLbl").textContent = o ? "発注した数（空欄＝1回の納入数）" : "納入後の在庫数";
-};
-cf.querySelector("[name=kind]").onchange = cfKind;
-cfKind();
-$("#btnCoagAdd").onclick = async ()=>{
-  const g = n => cf.querySelector(`[name=${n}]`).value;
-  const o = g("kind")==="発注";
-  $("#coagErr").textContent = "";
-  try {
-    await api("/api/records", {item:"coag", kind:g("kind"), order_date:g("order_date"), date:o?"":g("date"), qty:g("qty"), note:g("note")});
-    ["qty","note"].forEach(n=>cf.querySelector(`[name=${n}]`).value="");
-    await load();
-  } catch(e){ $("#coagErr").textContent = e.message; }
-};
-
-const rf = $("#recForm");
-rf.querySelector("[name=date]").value = today();
-rf.querySelector("[name=order_date]").value = today();
-const rfKind = () => {
-  const o = rf.querySelector("[name=kind]").value==="発注";
-  setKind(rf, o);
-};
-rf.querySelector("[name=kind]").onchange = rfKind;
-rfKind();
-$("#btnAdd").onclick = async ()=>{
-  const g = n => rf.querySelector(`[name=${n}]`).value;
-  const o = g("kind")==="発注";
-  $("#recErr").textContent = "";
-  try {
-    await api("/api/records", o
-      ? {kind:"発注", order_date:g("order_date"), amount:g("amount"), note:g("note")}
-      : {kind:"納入", date:g("date"), time:g("time"), levels:[g("l0"),g("l1")], note:g("note")});
-    ["l0","l1","amount","note"].forEach(n=>rf.querySelector(`[name=${n}]`).value="");
-    await load();
-  } catch(e){ $("#recErr").textContent = e.message; }
-};
 
 $("#btnRefresh").onclick = async ()=>{
   const b = $("#btnRefresh"); b.disabled = true; b.textContent = "読込中…";
   try { S = await api("/api/refresh", {}); render(); } catch(e){ alert(e.message); }
-  b.disabled = false; b.textContent = "シートを読み直す";
+  b.disabled = false; b.textContent = "↻ 更新";
 };
-
 async function load(){ S = await api("/api/state"); render(); }
 load().catch(e=>{ $("#meta").textContent = "読み込めません: "+e.message; });
-setInterval(()=>load().catch(()=>{}), 5*60000);   // GAS の計算は5分ごとに作り直される
-let rz; addEventListener("resize", ()=>{ clearTimeout(rz); rz=setTimeout(()=>S&&(renderLevelChart(),renderUsage(),renderCoagChart()),200); });
+setInterval(()=>{ if(!openForm.h && !openForm.c) load().catch(()=>{}); }, 5*60000);
+let rz; addEventListener("resize", ()=>{ clearTimeout(rz); rz=setTimeout(()=>{ if(S){ if(hOpen) renderLevelChart(); if(cOpen) renderCoagChart(); } },200); });
 </script>
 </body>
 </html>

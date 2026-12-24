@@ -2,7 +2,7 @@
 // 合言葉は公開しない。各端末で1回入れると、その端末（ブラウザ）にだけ保存する。
 // URL の末尾に #k=合言葉 を付けて開いても登録できる（スマホに送る時など）。
 var HYPO_EXEC = "https://script.google.com/macros/s/AKfycbwX94JrTaG3N7bOkKZuYTEWFU1ufLzMHYIhuee5JKF5ugUmrrh-2BEFWaTjtCC_vzzP/exec";
-var HYPO_WEB_VERSION = "2.0.0";
+var HYPO_WEB_VERSION = "2.1.0";
 
 var HypoAPI = (function () {
   var KEY_NAME = "hypo_key", last = null, fresh = null;
