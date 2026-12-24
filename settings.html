@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>次亜残量管理 設定</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.png">
+<script src="hypo_api.js"></script>
+</head>
+<body>
+<header>
+  <h1>設定</h1>
+  <div class="meta">次亜残量管理</div>
+  <div class="nav"><a href="./">← 画面に戻る</a></div>
+</header>
+<main>
+  <section class="card">
+    <h2>計算・計画</h2>
+    <div class="grid2" id="setForm">
+      <label>切替液量 L<input type="number" name="switch_level"></label>
+      <label>下限液量 L（入りきるまで納入を待つ間、ここまでは使ってよい）<input type="number" name="min_level"></label>
+      <label>1回の納入量（1号・2号の合計）L<input type="number" name="delivery_total"></label>
+      <label>入りきらない時に選べる納入量 L（カンマ区切り）<input name="delivery_options"></label>
+      <label>年末年始：発注も納入もしない期間（月-日〜月-日）<input name="blackout" placeholder="12-21〜01-08"></label>
+      <label>1号に入れる上限 L（ここまで入れて残りを2号へ）<input type="number" name="cap0"></label>
+      <label>2号に入れられる上限 L（タンク容量）<input type="number" name="cap1"></label>
+      <label>発注から納入までの日数<input type="number" name="lead_days" step="0.5"></label>
+      <label>両方が切替液量になる何日前に納入するか（余裕）<input type="number" name="margin_days" step="0.5"></label>
+      <label>発注期限が土日・祝日・年末年始（12/29〜1/3）なら前の平日にする<select name="skip_weekends"><option value="true">する</option><option value="false">しない</option></select></label>
+      <label>使用量の平均をとる日数<input type="number" name="rate_days"></label>
+      <label>発注期限の何日前から知らせるか<input type="number" name="alert_days"></label>
+      <label>計画を立てる日数<input type="number" name="horizon_days"></label>
+      <label>同じアラートを再通知する間隔（時間）<input type="number" name="remind_hours" step="0.5"></label>
+      <label>最新の点検がこの時間より古ければ知らせる<input type="number" name="stale_hours"></label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>読み取る列</h2>
+    <div class="scroll"><table id="sheetTable"></table></div>
+    <p class="sub">点検は 1時 → 9時 → 17時 の順で、3つとも点検日の当日として扱います。号機の列に入っていない号機の数字は無視します。</p>
+  </section>
+
+  <section class="card">
+    <h2>機械濃縮 凝集剤（在庫数で管理）</h2>
+    <div class="grid2" id="coagForm">
+      <label>名前<input name="name"></label>
+      <label>在庫数の列（シート）<span class="row" style="display:flex;gap:6px"><input name="sheet" style="width:60px"><input name="col" style="width:80px"></span></label>
+      <label>単位<input name="unit"></label>
+      <label>1回の納入数<input type="number" name="lot"></label>
+      <label>置ける上限（これを超えて納入しない）<input type="number" name="max_stock"></label>
+      <label>下限（これを切る前に納入されるようにする）<input type="number" name="min_stock"></label>
+      <label>発注から納入までの日数<input type="number" name="lead_days"></label>
+      <label>使用量の平均をとる週数<input type="number" name="rate_weeks"></label>
+    </div>
+    <p class="sub">土日・祝日・年末年始の扱いは次亜と同じです。</p>
+  </section>
+
+  <section class="card">
+    <div style="display:flex;gap:8px;align-items:center"><button class="primary" id="btnSave">設定を保存</button><span id="saveMsg" class="sub"></span></div>
+  </section>
+
+  <section class="card">
+    <h2>読み取った見出しの確認</h2>
+    <div class="scroll"><table id="hdrTable"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>他の端末から見る</h2>
+    <div class="sub">このページはどのPC・スマホからでも開けます（このPCに頼りません）。初めて開く端末では合言葉を1回入れます。<br>
+      <code id="pageUrl"></code></div>
+  </section>
+
+  <section class="card">
+    <h2>この端末の合言葉</h2>
+    <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <input id="keyNew" type="password" placeholder="新しい合言葉" autocomplete="off">
+      <button id="btnKey">この端末の合言葉を入れ直す</button><span id="keyMsg" class="sub"></span></div>
+    <p class="sub">合言葉は GAS の hypo_key.gs と同じもの。画面やファイルに書いて公開しないでください。</p>
+  </section>
+
+  <section class="card">
+    <h2>PCのタスクトレイに常駐して通知を受ける</h2>
+    <ol class="sub" style="margin:0;padding-left:20px">
+      <li><a href="https://github.com/kquestjyouka-dotcom/hypo/releases/latest" target="_blank" rel="noopener">GitHub のリリース</a>から「次亜残量通知.exe」をダウンロードする。</li>
+      <li>デスクトップなど好きな場所に置いてダブルクリック。初回だけ合言葉を入れると、タスクトレイに常駐し、次回からWindows起動時に自動で起動します。</li>
+      <li>どのPCも GAS から直接状態を読んで通知します（このPCや親機は要りません）。新しい版が出るとお知らせが出ます。</li>
+      <li>ウイルス対策ソフトに止められた場合は、例外に追加してください。</li>
+    </ol>
+  </section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let CFG = null;
+function fill(){
+  const c = CFG;
+  for(const el of $("#setForm").querySelectorAll("[name]")){
+    const k = el.name;
+    el.value = k==="cap0" ? c.capacity[0] : k==="cap1" ? c.capacity[1] : k==="delivery_options" ? (c.delivery_options||[]).join(", ")
+      : k==="blackout" ? (c.blackout||[]).join("〜") : String(c[k] ?? "");
+  }
+  $("#sheetTable").innerHTML = `<tr><th>シート名</th><th>点検時刻</th><th>号機の列</th><th>1号の列</th><th>2号の列</th></tr>` +
+    c.sheets.map((s,i)=>`<tr data-i="${i}"><td><input name="name" value="${esc(s.name)}" style="width:70px"></td><td><input name="hour" type="number" value="${s.hour}" style="width:64px">時</td>
+      <td><input name="unit" value="${esc(s.unit_col||"")}" style="width:70px"></td>
+      <td><input name="c0" value="${esc(s.cols[0])}" style="width:70px"></td><td><input name="c1" value="${esc(s.cols[1])}" style="width:70px"></td></tr>`).join("");
+  for(const el of $("#coagForm").querySelectorAll("[name]")) el.value = String((c.coag||{})[el.name] ?? "");
+}
+async function showState(){
+  const s = await api("/api/state"), h = s.headers||{};
+  $("#hdrTable").innerHTML = Object.keys(h).length ? `<tr><th>シート</th><th>列と1行目の見出し</th><th class="num">日付のある行</th></tr>` +
+    Object.entries(h).map(([n,v])=>`<tr><td>${esc(n)}</td><td>${(v.cols||[]).map((c,i)=>`${c}：${esc((v.labels||[])[i]||"（空）")}`).join("<br>")}</td><td class="num">${v.rows}</td></tr>`).join("")
+    : `<tr><td class="muted">まだ読めていません${s.error?"："+esc(s.error):""}</td></tr>`;
+  $("#pageUrl").textContent = location.href.replace(/settings\.html.*$/, "");
+}
+$("#btnSave").onclick = async ()=>{
+  const v = {}; for(const el of $("#setForm").querySelectorAll("[name]")) v[el.name] = el.value;
+  const num = k => Number(v[k]);
+  const body = {switch_level:num("switch_level"), min_level:num("min_level"), capacity:[num("cap0"),num("cap1")], delivery_total:num("delivery_total"), delivery_options:v.delivery_options.split(/[,、\s]+/).filter(x=>x).map(Number),
+    blackout:v.blackout.trim() ? v.blackout.split(/[〜~～]/).map(x=>x.trim()) : [],
+    lead_days:num("lead_days"), margin_days:num("margin_days"), skip_weekends:v.skip_weekends==="true", rate_days:num("rate_days"),
+    alert_days:num("alert_days"), horizon_days:num("horizon_days"), remind_hours:num("remind_hours"),
+    stale_hours:num("stale_hours")};
+  body.sheets = [...document.querySelectorAll("#sheetTable tr[data-i]")].map(tr=>{
+    const g = n => tr.querySelector(`[name=${n}]`).value.trim();
+    return {name:g("name"), hour:Number(g("hour")), day_offset:0, unit_col:g("unit").toUpperCase(), cols:[g("c0").toUpperCase(), g("c1").toUpperCase()]};
+  });
+  const cv = {}; for(const el of $("#coagForm").querySelectorAll("[name]")) cv[el.name] = el.value.trim();
+  body.coag = {name:cv.name, sheet:cv.sheet, col:cv.col.toUpperCase(), unit:cv.unit};
+  for(const k of ["lot","max_stock","min_stock","lead_days","rate_weeks"]) body.coag[k] = Number(cv[k]);
+  $("#saveMsg").textContent = "保存中…";
+  try { CFG = await api("/api/config", body); fill(); await showState(); $("#saveMsg").textContent = "保存しました"; }
+  catch(e){ $("#saveMsg").textContent = "保存できませんでした: "+e.message; }
+};
+(async ()=>{ CFG = await api("/api/config"); fill(); await showState(); })().catch(e=>{ $("#saveMsg").textContent = "読み込めません: "+e.message; });
+$("#btnKey").onclick = () => {
+  const v = $("#keyNew").value.trim();
+  if(!v){ $("#keyMsg").textContent = "合言葉を入れてください"; return; }
+  HypoAPI.setKey(v); location.reload();
+};
+</script>
+</body>
+</html>
